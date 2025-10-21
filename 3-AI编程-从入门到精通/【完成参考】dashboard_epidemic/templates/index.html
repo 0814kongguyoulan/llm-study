@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港各区疫情数据可视化大屏</title>
+    <script src="https://cdn.staticfile.org/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0e1a2b;
+            color: white;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        .container {
+            width: 100vw;
+            height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 36px;
+            margin: 0;
+            text-shadow: 0 0 10px rgba(0, 195, 255, 0.7);
+        }
+        
+        .summary-cards {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .card {
+            background-color: rgba(30, 48, 71, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px;
+            min-width: 180px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            flex: 1;
+            min-width: 150px;
+            border-top: 5px solid #4ECDC4;
+        }
+        
+        .card h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #4fc3f7;
+        }
+        
+        .card .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #81d4fa;
+        }
+        
+        .chart-row {
+            display: flex;
+            height: 40vh;
+            margin-bottom: 20px;
+        }
+        
+        .chart-container {
+            flex: 1;
+            background-color: rgba(30, 48, 71, 0.8);
+            border-radius: 10px;
+            margin: 0 10px;
+            padding: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .full-width-chart {
+            height: 40vh;
+            background-color: rgba(30, 48, 71, 0.8);
+            border-radius: 10px;
+            margin: 0 10px 20px 10px;
+            padding: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .footer {
+            text-align: center;
+            font-size: 14px;
+            color: #90a4ae;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>香港各区疫情数据可视化大屏</h1>
+            <p>数据更新至: <span id="update-date">加载中...</span></p>
+        </div>
+        
+        <div class="summary-cards">
+            <div class="card">
+                <h3>累计确诊</h3>
+                <div class="number" id="total-cases">0</div>
+            </div>
+            <div class="card">
+                <h3>现存确诊</h3>
+                <div class="number" id="current-cases">0</div>
+            </div>
+            <div class="card">
+                <h3>新增确诊</h3>
+                <div class="number" id="new-cases">0</div>
+            </div>
+            <div class="card">
+                <h3>累计康复</h3>
+                <div class="number" id="total-recoveries">0</div>
+            </div>
+            <div class="card">
+                <h3>累计死亡</h3>
+                <div class="number" id="total-deaths">0</div>
+            </div>
+        </div>
+        
+        <div class="chart-row">
+            <div class="chart-container">
+                <div id="area-bar-chart" style="width: 100%; height: 100%;"></div>
+            </div>
+            <div class="chart-container">
+                <div id="risk-pie-chart" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+        
+        <div class="chart-row">
+            <div class="chart-container">
+                <div id="incidence-chart" style="width: 100%; height: 100%;"></div>
+            </div>
+            <div class="chart-container">
+                <div id="hk-map-chart" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+        
+        <div class="full-width-chart">
+            <div id="trend-chart" style="width: 100%; height: 100%;"></div>
+        </div>
+        
+        <div class="footer">
+            <p>香港各区疫情数据可视化系统 | 数据来源: 香港卫生署</p>
+        </div>
+    </div>
+
+    <script>
+        // 等待DOM加载完成后初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化图表（添加错误处理）
+            let trendChart, areaBarChart, riskPieChart, incidenceChart, mapChart;
+            
+            try {
+                trendChart = echarts.init(document.getElementById('trend-chart'));
+            } catch (e) {
+                console.error('Failed to initialize trend chart:', e);
+            }
+            
+            try {
+                areaBarChart = echarts.init(document.getElementById('area-bar-chart'));
+            } catch (e) {
+                console.error('Failed to initialize area bar chart:', e);
+            }
+            
+            try {
+                riskPieChart = echarts.init(document.getElementById('risk-pie-chart'));
+            } catch (e) {
+                console.error('Failed to initialize risk pie chart:', e);
+            }
+            
+            try {
+                incidenceChart = echarts.init(document.getElementById('incidence-chart'));
+            } catch (e) {
+                console.error('Failed to initialize incidence chart:', e);
+            }
+            
+            try {
+                mapChart = echarts.init(document.getElementById('hk-map-chart'));
+            } catch (e) {
+                console.error('Failed to initialize hk map chart:', e);
+            }
+            
+            // 获取概览数据
+            fetch('/api/summary')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('total-cases').textContent = data.total_cases.toLocaleString();
+                    document.getElementById('current-cases').textContent = data.total_current_cases.toLocaleString();
+                    document.getElementById('new-cases').textContent = data.total_new_cases.toLocaleString();
+                    document.getElementById('total-recoveries').textContent = data.total_recoveries.toLocaleString();
+                    document.getElementById('total-deaths').textContent = data.total_deaths.toLocaleString();
+                    document.getElementById('update-date').textContent = data.date;
+                });
+        
+        // 获取趋势数据并绘制图表
+            fetch('/api/trend_data')
+                .then(response => response.json())
+                .then(data => {
+                    const trendOption = {
+                        title: {
+                            text: '香港疫情趋势图',
+                            textStyle: { color: '#fff' }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            axisPointer: {
+                                type: 'cross',
+                                label: {
+                                    backgroundColor: '#6a7985'
+                                }
+                            }
+                        },
+                        legend: {
+                            data: ['新增确诊', '累计确诊', '现存确诊', '新增康复', '新增死亡'],
+                            textStyle: { color: '#fff' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            bottom: '3%',
+                            containLabel: true
+                        },
+                        xAxis: [
+                            {
+                                type: 'category',
+                                boundaryGap: false,
+                                data: data.dates,
+                                axisLine: { lineStyle: { color: '#fff' } },
+                                axisLabel: { color: '#fff' }
+                            }
+                        ],
+                        yAxis: [
+                            {
+                                type: 'value',
+                                axisLine: { lineStyle: { color: '#fff' } },
+                                axisLabel: { color: '#fff' },
+                                splitLine: { lineStyle: { color: '#444' } }
+                            }
+                        ],
+                        series: [
+                            {
+                                name: '新增确诊',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.new_cases
+                            },
+                            {
+                                name: '累计确诊',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.total_cases
+                            },
+                            {
+                                name: '现存确诊',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.current_cases
+                            },
+                            {
+                                name: '新增康复',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.recoveries
+                            },
+                            {
+                                name: '新增死亡',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.deaths
+                            }
+                        ],
+                        color: ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7']
+                    };
+                    trendChart.setOption(trendOption);
+                });
+        
+        // 获取各区累计确诊数据并绘制柱状图
+        fetch('/api/area_data')
+            .then(response => response.json())
+            .then(data => {
+                const areaBarOption = {
+                    title: {
+                        text: '各区累计确诊情况',
+                        textStyle: { color: '#fff' }
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: data.areas,
+                        axisLine: { lineStyle: { color: '#fff' } },
+                        axisLabel: { color: '#fff', rotate: 45 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLine: { lineStyle: { color: '#fff' } },
+                        axisLabel: { color: '#fff' },
+                        splitLine: { lineStyle: { color: '#444' } }
+                    },
+                    series: [
+                        {
+                            name: '累计确诊',
+                            type: 'bar',
+                            data: data.total_cases,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#83bff6' },
+                                    { offset: 0.5, color: '#188df0' },
+                                    { offset: 1, color: '#188df0' }
+                                ])
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#2378f7' },
+                                        { offset: 0.7, color: '#2378f7' },
+                                        { offset: 1, color: '#83bff6' }
+                                    ])
+                                }
+                            }
+                        }
+                    ]
+                };
+                areaBarChart.setOption(areaBarOption);
+            });
+        
+        // 获取风险等级分布数据并绘制饼图
+        fetch('/api/risk_distribution')
+            .then(response => response.json())
+            .then(data => {
+                const riskPieOption = {
+                    title: {
+                        text: '风险等级分布',
+                        textStyle: { color: '#fff' }
+                    },
+                    tooltip: {
+                        trigger: 'item'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        textStyle: { color: '#fff' }
+                    },
+                    series: [
+                        {
+                            name: '风险等级',
+                            type: 'pie',
+                            radius: '50%',
+                            data: data.levels.map((level, index) => ({
+                                value: data.counts[index],
+                                name: level
+                            })),
+                            emphasis: {
+                                itemStyle: {
+                                    shadowBlur: 10,
+                                    shadowOffsetX: 0,
+                                    shadowColor: 'rgba(0, 0, 0, 0.5)'
+                                }
+                            },
+                            label: {
+                                color: '#fff'
+                            },
+                            lineStyle: {
+                                color: '#0e1a2b'
+                            }
+                        }
+                    ],
+                    color: ['#67E0E3', '#FFDB5C', '#FF6B6B']
+                };
+                riskPieChart.setOption(riskPieOption);
+            });
+        
+        // 获取发病率数据并绘制图表
+        fetch('/api/incidence_rate')
+            .then(response => response.json())
+            .then(data => {
+                const incidenceOption = {
+                    title: {
+                        text: '各区发病率(每10万人)',
+                        textStyle: { color: '#fff' }
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: data.areas,
+                        axisLine: { lineStyle: { color: '#fff' } },
+                        axisLabel: { color: '#fff', rotate: 45 }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '发病率',
+                        axisLine: { lineStyle: { color: '#fff' } },
+                        axisLabel: { color: '#fff' },
+                        splitLine: { lineStyle: { color: '#444' } }
+                    },
+                    series: [
+                        {
+                            name: '发病率',
+                            type: 'bar',
+                            data: data.rates,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#ff7f50' },
+                                    { offset: 0.5, color: '#ff6b6b' },
+                                    { offset: 1, color: '#ff6b6b' }
+                                ])
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#ff9a76' },
+                                        { offset: 0.5, color: '#ff8a80' },
+                                        { offset: 1, color: '#ff5252' }
+                                    ])
+                                }
+                            }
+                        }
+                    ]
+                };
+                incidenceChart.setOption(incidenceOption);
+            });
+        
+        // 注册香港地图数据并绘制疫情地图
+        fetch('/api/hk_map_data')
+            .then(response => response.json())
+            .then(data => {
+                // 注册地图
+                echarts.registerMap('HK', data.geo_json);
+                
+                const hkMapOption = {
+                    title: {
+                        text: '香港各区疫情分布图',
+                        subtext: '数据更新至: ' + data.date,
+                        textStyle: { color: '#fff' },
+                        subtextStyle: { color: '#ccc' }
+                    },
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: function(params) {
+                            if (params.data) {
+                                return params.name + '<br/>' +
+                                       '累计确诊: ' + params.data.value + '<br/>' +
+                                       '新增确诊: ' + params.data.new_cases + '<br/>' +
+                                       '现存确诊: ' + params.data.current_cases + '<br/>' +
+                                       '发病率(每10万人): ' + params.data.incidence_rate.toFixed(2);
+                            } else {
+                                return params.name;
+                            }
+                        }
+                    },
+                    visualMap: {
+                        min: 0,
+                        max: Math.max(...data.map_data.map(item => item.value)),
+                        left: 'left',
+                        top: 'bottom',
+                        text: ['高', '低'],
+                        calculable: true,
+                        inRange: {
+                            color: ['#0d47a1', '#1976d2', '#42a5f5', '#90caf9', '#bbdefb']
+                        },
+                        textStyle: { color: '#fff' }
+                    },
+                    toolbox: {
+                        show: true,
+                        orient: 'vertical',
+                        left: 'right',
+                        top: 'center',
+                        feature: {
+                            dataView: { readOnly: false, title: '数据视图' },
+                            restore: { title: '还原' },
+                            saveAsImage: { title: '保存为图片' }
+                        },
+                        iconStyle: {
+                            borderColor: '#fff'
+                        }
+                    },
+                    series: [
+                        {
+                            name: '香港各区累计确诊',
+                            type: 'map',
+                            map: 'HK',
+                            roam: false,
+                            itemStyle: {
+                                borderColor: '#fff',
+                                borderWidth: 1
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    areaColor: '#f0f',
+                                    borderColor: '#fff',
+                                    borderWidth: 2
+                                }
+                            },
+                            data: data.map_data
+                        }
+                    ]
+                };
+                mapChart.setOption(hkMapOption);
+            });
+
+        // 获取趋势数据并绘制图表
+            fetch('/api/trend_data')
+                .then(response => response.json())
+                .then(data => {
+                    const trendOption = {
+                        title: {
+                            text: '香港疫情趋势图',
+                            textStyle: { color: '#fff' }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            axisPointer: {
+                                type: 'cross',
+                                label: {
+                                    backgroundColor: '#6a7985'
+                                }
+                            }
+                        },
+                        legend: {
+                            data: ['新增确诊', '累计确诊', '现存确诊', '新增康复', '新增死亡'],
+                            textStyle: { color: '#fff' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            bottom: '3%',
+                            containLabel: true
+                        },
+                        xAxis: [
+                            {
+                                type: 'category',
+                                boundaryGap: false,
+                                data: data.dates,
+                                axisLine: { lineStyle: { color: '#fff' } },
+                                axisLabel: { color: '#fff' }
+                            }
+                        ],
+                        yAxis: [
+                            {
+                                type: 'value',
+                                axisLine: { lineStyle: { color: '#fff' } },
+                                axisLabel: { color: '#fff' },
+                                splitLine: { lineStyle: { color: '#444' } }
+                            }
+                        ],
+                        series: [
+                            {
+                                name: '新增确诊',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.new_cases
+                            },
+                            {
+                                name: '累计确诊',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.total_cases
+                            },
+                            {
+                                name: '现存确诊',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.current_cases
+                            },
+                            {
+                                name: '新增康复',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.recoveries
+                            },
+                            {
+                                name: '新增死亡',
+                                type: 'line',
+                                stack: 'Total',
+                                areaStyle: {},
+                                emphasis: { focus: 'series' },
+                                data: data.deaths
+                            }
+                        ],
+                        color: ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7']
+                    };
+                    trendChart.setOption(trendOption);
+                });
+            
+            // 获取各区累计确诊数据并绘制柱状图
+            fetch('/api/area_data')
+                .then(response => response.json())
+                .then(data => {
+                    const areaBarOption = {
+                        title: {
+                            text: '各区累计确诊情况',
+                            textStyle: { color: '#fff' }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            axisPointer: { type: 'shadow' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            bottom: '3%',
+                            containLabel: true
+                        },
+                        xAxis: {
+                            type: 'category',
+                            data: data.areas,
+                            axisLine: { lineStyle: { color: '#fff' } },
+                            axisLabel: { color: '#fff', rotate: 45 }
+                        },
+                        yAxis: {
+                            type: 'value',
+                            axisLine: { lineStyle: { color: '#fff' } },
+                            axisLabel: { color: '#fff' },
+                            splitLine: { lineStyle: { color: '#444' } }
+                        },
+                        series: [
+                            {
+                                name: '累计确诊',
+                                type: 'bar',
+                                data: data.total_cases,
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#83bff6' },
+                                        { offset: 0.5, color: '#188df0' },
+                                        { offset: 1, color: '#188df0' }
+                                    ])
+                                },
+                                emphasis: {
+                                    itemStyle: {
+                                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                            { offset: 0, color: '#2378f7' },
+                                            { offset: 0.7, color: '#2378f7' },
+                                            { offset: 1, color: '#83bff6' }
+                                        ])
+                                    }
+                                }
+                            }
+                        ]
+                    };
+                    areaBarChart.setOption(areaBarOption);
+                });
+            
+            // 获取风险等级分布数据并绘制饼图
+            fetch('/api/risk_distribution')
+                .then(response => response.json())
+                .then(data => {
+                    const riskPieOption = {
+                        title: {
+                            text: '风险等级分布',
+                            textStyle: { color: '#fff' }
+                        },
+                        tooltip: {
+                            trigger: 'item'
+                        },
+                        legend: {
+                            orient: 'vertical',
+                            left: 'left',
+                            top: '30%',
+                            textStyle: { color: '#fff' }
+                        },
+                        series: [
+                            {
+                                name: '风险等级',
+                                type: 'pie',
+                                radius: '50%',
+                                center: ['60%', '50%'],
+                                data: data.levels.map((level, index) => ({
+                                    value: data.counts[index],
+                                    name: level
+                                })),
+                                emphasis: {
+                                    itemStyle: {
+                                        shadowBlur: 10,
+                                        shadowOffsetX: 0,
+                                        shadowColor: 'rgba(0, 0, 0, 0.5)'
+                                    }
+                                },
+                                label: {
+                                    color: '#fff'
+                                },
+                                lineStyle: {
+                                    color: '#0e1a2b'
+                                }
+                            }
+                        ],
+                        color: ['#67E0E3', '#FFDB5C', '#FF6B6B']
+                    };
+                    riskPieChart.setOption(riskPieOption);
+                });
+            
+            // 获取发病率数据并绘制图表
+            fetch('/api/incidence_rate')
+                .then(response => response.json())
+                .then(data => {
+                    const incidenceOption = {
+                        title: {
+                            text: '各区发病率(每10万人)',
+                            textStyle: { color: '#fff' }
+                        },
+                        tooltip: {
+                            trigger: 'axis',
+                            axisPointer: { type: 'shadow' }
+                        },
+                        grid: {
+                            left: '3%',
+                            right: '4%',
+                            bottom: '3%',
+                            containLabel: true
+                        },
+                        xAxis: {
+                            type: 'category',
+                            data: data.areas,
+                            axisLine: { lineStyle: { color: '#fff' } },
+                            axisLabel: { color: '#fff', rotate: 45 }
+                        },
+                        yAxis: {
+                            type: 'value',
+                            name: '发病率',
+                            axisLine: { lineStyle: { color: '#fff' } },
+                            axisLabel: { color: '#fff' },
+                            splitLine: { lineStyle: { color: '#444' } }
+                        },
+                        series: [
+                            {
+                                name: '发病率',
+                                type: 'bar',
+                                data: data.rates,
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#ff7f50' },
+                                        { offset: 0.5, color: '#ff6b6b' },
+                                        { offset: 1, color: '#ff6b6b' }
+                                    ])
+                                },
+                                emphasis: {
+                                    itemStyle: {
+                                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                            { offset: 0, color: '#ff9a76' },
+                                            { offset: 0.5, color: '#ff8a80' },
+                                            { offset: 1, color: '#ff5252' }
+                                        ])
+                                    }
+                                }
+                            }
+                        ]
+                    };
+                    incidenceChart.setOption(incidenceOption);
+                });
+            
+            // 注册香港地图数据并绘制疫情地图
+            fetch('/api/hk_map_data')
+                .then(response => response.json())
+                .then(data => {
+                    // 注册地图
+                    echarts.registerMap('HK', data.geo_json);
+                    
+                    const hkMapOption = {
+                        title: {
+                            text: '香港各区疫情分布图',
+                            subtext: '数据更新至: ' + data.date,
+                            textStyle: { color: '#fff' },
+                            subtextStyle: { color: '#ccc' }
+                        },
+                        tooltip: {
+                            trigger: 'item',
+                            formatter: function(params) {
+                                if (params.data) {
+                                    return params.name + '<br/>' +
+                                           '累计确诊: ' + params.data.value + '<br/>' +
+                                           '新增确诊: ' + params.data.new_cases + '<br/>' +
+                                           '现存确诊: ' + params.data.current_cases + '<br/>' +
+                                           '发病率(每10万人): ' + params.data.incidence_rate.toFixed(2);
+                                } else {
+                                    return params.name;
+                                }
+                            }
+                        },
+                        visualMap: {
+                            min: 0,
+                            max: Math.max(...data.map_data.map(item => item.value)),
+                            left: 'left',
+                            top: 'bottom',
+                            text: ['高', '低'],
+                            calculable: true,
+                            inRange: {
+                                color: ['#0d47a1', '#1976d2', '#42a5f5', '#90caf9', '#bbdefb']
+                            },
+                            textStyle: { color: '#fff' }
+                        },
+                        toolbox: {
+                            show: true,
+                            orient: 'vertical',
+                            left: 'right',
+                            top: 'center',
+                            feature: {
+                                dataView: { readOnly: false, title: '数据视图' },
+                                restore: { title: '还原' },
+                                saveAsImage: { title: '保存为图片' }
+                            },
+                            iconStyle: {
+                                borderColor: '#fff'
+                            }
+                        },
+                        series: [
+                            {
+                                name: '香港各区累计确诊',
+                                type: 'map',
+                                map: 'HK',
+                                roam: false,
+                                itemStyle: {
+                                    borderColor: '#fff',
+                                    borderWidth: 1
+                                },
+                                emphasis: {
+                                    itemStyle: {
+                                        areaColor: '#f0f',
+                                        borderColor: '#fff',
+                                        borderWidth: 2
+                                    }
+                                },
+                                data: data.map_data
+                            }
+                        ]
+                    };
+                    mapChart.setOption(hkMapOption);
+                });
+
+            // 响应式处理
+            window.addEventListener('resize', function() {
+                if(trendChart) trendChart.resize();
+                if(areaBarChart) areaBarChart.resize();
+                if(riskPieChart) riskPieChart.resize();
+                if(incidenceChart) incidenceChart.resize();
+                if(mapChart) mapChart.resize();
+            });
+        });
+    </script>
+</body>
+</html>
+    </script>
+</body>
+</html>

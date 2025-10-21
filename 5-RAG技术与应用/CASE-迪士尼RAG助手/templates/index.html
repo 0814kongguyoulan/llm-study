@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>迪士尼RAG助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0084ff',
+                        secondary: '#f5f5f5',
+                        disney: {
+                            blue: '#0056D6',
+                            red: '#FF3A3A',
+                            yellow: '#FFD100'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                } 
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .message-shadow {
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            }
+            .input-focus-ring {
+                @apply ring-2 ring-disney-blue/50 focus:outline-none;
+            }
+            .chat-gradient {
+                background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gray-50">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-2">
+                    <i class="fa fa-castle text-disney-red text-2xl"></i>
+                    <h1 class="text-xl font-bold text-disney-blue">迪士尼RAG助手</h1>
+                </div>
+                <div class="text-sm text-gray-500">
+                    <span class="flex items-center">
+                        <span id="status-indicator" class="inline-block w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                        <span id="status-text">加载中...</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- 欢迎信息 -->
+        <div class="mb-6">
+            <div class="bg-gradient-to-r from-disney-blue/10 to-disney-blue/5 p-6 rounded-lg border border-disney-blue/20">
+                <h2 class="text-xl font-semibold text-disney-blue mb-2">欢迎使用迪士尼RAG助手！</h2>
+                <p class="text-gray-700">我可以回答关于迪士尼乐园门票、活动、设施等相关问题。请输入您的问题，我会尽力为您解答。</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
+                    <button class="example-btn px-3 py-2 text-sm bg-disney-blue/10 hover:bg-disney-blue/20 text-disney-blue rounded-md transition-colors">如何购买门票？</button>
+                    <button class="example-btn px-3 py-2 text-sm bg-disney-blue/10 hover:bg-disney-blue/20 text-disney-blue rounded-md transition-colors">有哪些热门活动？</button>
+                    <button class="example-btn px-3 py-2 text-sm bg-disney-blue/10 hover:bg-disney-blue/20 text-disney-blue rounded-md transition-colors">年卡有什么优惠？</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 聊天容器 -->
+        <div class="flex-1 bg-white rounded-xl shadow-lg overflow-hidden flex flex-col">
+            <!-- 聊天历史 -->
+            <div id="chat-history" class="flex-1 overflow-y-auto p-4 space-y-6 chat-gradient">
+                <!-- 系统消息 -->
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-disney-blue flex items-center justify-center">
+                        <i class="fa fa-castle text-white"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="bg-white p-4 rounded-lg rounded-tl-none message-shadow">
+                            <p class="text-gray-800">您好！我是迪士尼RAG助手。我可以为您提供关于迪士尼乐园的各种信息，包括门票购买、活动安排、设施介绍等。请问有什么可以帮助您的？</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="border-t border-gray-200 p-4">
+                <form id="chat-form" class="relative">
+                    <div class="flex items-center space-x-3">
+                        <input
+                            type="text"
+                            id="user-input"
+                            placeholder="请输入您的问题..."
+                            class="flex-1 px-4 py-3 rounded-full border border-gray-300 input-focus-ring text-gray-700"
+                            autocomplete="off"
+                            required
+                        >
+                        <button
+                            type="submit"
+                            class="w-12 h-12 rounded-full bg-disney-blue text-white flex items-center justify-center transition-all hover:bg-disney-blue/90 focus:outline-none focus:ring-2 focus:ring-disney-blue/50"
+                        >
+                            <i class="fa fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-2 text-center">
+                        按 Enter 发送，Shift + Enter 换行
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="text-center text-sm text-gray-500">
+                <p>© 2024 迪士尼RAG助手 | 数据更新至：2024年11月</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 加载指示器 -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl">
+            <div class="flex flex-col items-center">
+                <div class="w-12 h-12 border-4 border-disney-blue/30 border-t-disney-blue rounded-full animate-spin mb-4"></div>
+                <p class="text-gray-700" id="loading-text">正在思考中...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面加载完成后检查知识库状态
+        document.addEventListener('DOMContentLoaded', function() {
+            // 更新状态指示器
+            const statusIndicator = document.getElementById('status-indicator');
+            const statusText = document.getElementById('status-text');
+            
+            // 模拟知识库加载完成
+            setTimeout(() => {
+                statusIndicator.className = 'inline-block w-2 h-2 rounded-full bg-green-500 mr-2';
+                statusText.textContent = '知识库已加载';
+            }, 1500);
+            
+            // 示例问题按钮点击事件
+            document.querySelectorAll('.example-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const question = this.textContent.trim();
+                    document.getElementById('user-input').value = question;
+                    document.getElementById('user-input').focus();
+                });
+            });
+            
+            // 表单提交事件
+            const chatForm = document.getElementById('chat-form');
+            const userInput = document.getElementById('user-input');
+            const chatHistory = document.getElementById('chat-history');
+            const loadingOverlay = document.getElementById('loading-overlay');
+            
+            chatForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const question = userInput.value.trim();
+                
+                if (question) {
+                    // 添加用户消息到聊天历史
+                    addMessageToHistory('user', question);
+                    userInput.value = '';
+                    
+                    // 显示加载指示器
+                    loadingOverlay.classList.remove('hidden');
+                    
+                    // 发送请求到后端API
+                    fetch('/ask', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ question: question })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        // 隐藏加载指示器
+                        loadingOverlay.classList.add('hidden');
+                        
+                        // 添加助手回复到聊天历史
+                        if (data.success) {
+                            addMessageToHistory('assistant', data.answer);
+                            
+                            // 如果有相关图片，显示图片预览
+                            if (data.images && data.images.length > 0) {
+                                showImages(data.images);
+                            }
+                        } else {
+                            addMessageToHistory('assistant', '抱歉，我无法回答您的问题。错误：' + data.error);
+                        }
+                    })
+                    .catch(error => {
+                        // 隐藏加载指示器
+                        loadingOverlay.classList.add('hidden');
+                        console.error('Error:', error);
+                        addMessageToHistory('assistant', '抱歉，处理您的请求时发生错误。请稍后再试。');
+                    });
+                }
+            });
+            
+            // 处理Shift+Enter换行
+            userInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            });
+            
+            // 添加消息到聊天历史
+            function addMessageToHistory(role, content) {
+                const chatHistory = document.getElementById('chat-history');
+                let html = '';
+                
+                if (role === 'user') {
+                    html = `
+                        <div class="flex items-start space-x-3 justify-end">
+                            <div class="flex-1 min-w-0 max-w-[80%]">
+                                <div class="bg-disney-blue p-4 rounded-lg rounded-tr-none text-white message-shadow">
+                                    <p>${content}</p>
+                                </div>
+                            </div>
+                            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                                <i class="fa fa-user text-gray-500"></i>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html = `
+                        <div class="flex items-start space-x-3">
+                            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-disney-blue flex items-center justify-center">
+                                <i class="fa fa-castle text-white"></i>
+                            </div>
+                            <div class="flex-1 min-w-0 max-w-[80%]">
+                                <div class="bg-white p-4 rounded-lg rounded-tl-none message-shadow">
+                                    <p class="text-gray-800">${content}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                chatHistory.insertAdjacentHTML('beforeend', html);
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }
+            
+            // 显示相关图片
+            function showImages(images) {
+                const chatHistory = document.getElementById('chat-history');
+                let imagesHtml = `
+                    <div class="flex flex-col space-y-2 ml-13 mt-2">
+                        <div class="text-sm text-gray-500 mb-2">相关图片：</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                `;
+                
+                images.forEach(img => {
+                    // 创建图片URL（假设后端提供了相对路径）
+                    const imgUrl = '/images/' + encodeURIComponent(img);
+                    imagesHtml += `
+                        <div class="bg-gray-50 p-2 rounded-lg border border-gray-200">
+                            <img src="${imgUrl}" alt="相关图片" class="rounded w-full h-48 object-cover cursor-pointer hover:opacity-90 transition-opacity" onclick="openImageViewer('${imgUrl}')">
+                            <div class="text-xs text-gray-500 mt-1 truncate">${img}</div>
+                        </div>
+                    `;
+                });
+                
+                imagesHtml += `
+                        </div>
+                    </div>
+                `;
+                
+                chatHistory.insertAdjacentHTML('beforeend', imagesHtml);
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }
+            
+            // 全局函数：打开图片查看器
+            window.openImageViewer = function(imgUrl) {
+                // 简单的图片预览
+                const viewer = window.open(imgUrl, '_blank');
+                viewer.focus();
+            };
+        });
+    </script>
+</body>
+</html>

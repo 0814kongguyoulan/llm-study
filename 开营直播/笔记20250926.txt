@@ -1,0 +1,43 @@
+Q：微调的数据集 怎么标记 和处理？
+<Q, A>
+蒸馏 => 让大模型指导小模型进行学习，大模型进行 <Q, A>标注
+
+有消费金融的场景吗
+
+Q：AI编程工具有哪些？
+Cursor, Claude Code, Github Copilot, codex, windsurf, gemini cli, cline
+Trae, Lingma, CodeBuddy
+Wucai Code
+
+帮我写一个五子棋的网页游戏
+
+我们可以对我们公司的非标设备做一个自化的的询价推荐与自动化组合报价与电气设计开发的的系统吗？
+
+Fine-tuning（微调）Instruction Tuning（指令微调）的区别是啥？使用场景的差异？
+
+老师，这些AI技术开发最终的成果，是部署的网页，比如我想在企业咨询AI,放在哪里合适
+我们是调用大模型，他的参数可以控制吗？微调是调整大模型的参数吗？
+
+Q：以后企业级AI应用都是知识库+大模型吗
+1）大模型，一般需要私有化部署
+2）知识库，企业内部的知识
+3）Tool，（Function Calling, MCP）
+
+老师，什么叫大模型的参数啊？调参是调什么
+
+安装方式，在命令行下：npm install -g @wucai/wucai-code@latest
+https://github.com/cystanford/wucai-code
+brew install wucai-code
+
+DAHSCOPE_API_KEY 的申请流程可以参考：http://class.wucai.com/#/3-dashscope
+https://bailian.console.aliyun.com/?tab=api#/api
+2. dashscope API 该如何申请？
+登录 阿里云百炼，大家注册账号登陆后点右上角的立即开通，按照这个流程会提示需要实名认证，点击就会跳转到实名认证平台，如果没有，可以点击头像选择去控制台，去控制台进行认证；；完成实名认证后，在左下角找到 API-Key，点击创建即可获得我的 dashscope 的 API 密钥。
+
+
+http://class.wucai.com/ 里面有一些初学的注意事项
+
+AI Agent打造，
+
+安装Python，比如 Python3.13, 3.11； （至少 Python3.10及以上）
+
